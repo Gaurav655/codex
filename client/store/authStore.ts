@@ -9,6 +9,7 @@ interface AuthState {
   user: User | null;
   token: string | null;
   isAuthenticated: boolean;
+  isLoaded: boolean;
   login: (user: User, token: string) => void;
   logout: () => void;
   loadFromStorage: () => void;
@@ -19,6 +20,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   token: null,
   isAuthenticated: false,
+  isLoaded: false,
 
   login: (user: User, token: string) => {
     if (typeof window !== "undefined") {
@@ -28,7 +30,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       document.cookie = `codex_token=${token}; path=/; max-age=${7 * 24 * 60 * 60}`;
       document.cookie = `codex_role=${user.role}; path=/; max-age=${7 * 24 * 60 * 60}`;
     }
-    set({ user, token, isAuthenticated: true });
+    set({ user, token, isAuthenticated: true, isLoaded: true });
   },
 
   logout: () => {
@@ -39,7 +41,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       document.cookie = "codex_token=; path=/; max-age=0";
       document.cookie = "codex_role=; path=/; max-age=0";
     }
-    set({ user: null, token: null, isAuthenticated: false });
+    set({ user: null, token: null, isAuthenticated: false, isLoaded: true });
   },
 
   loadFromStorage: () => {
@@ -50,12 +52,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     if (token && userStr) {
       try {
         const user = JSON.parse(userStr) as User;
-        set({ user, token, isAuthenticated: true });
+        set({ user, token, isAuthenticated: true, isLoaded: true });
         if (role) document.cookie = `codex_role=${role}; path=/; max-age=${7 * 24 * 60 * 60}`;
         document.cookie = `codex_token=${token}; path=/; max-age=${7 * 24 * 60 * 60}`;
       } catch {
         get().logout();
       }
+    } else {
+      set({ isLoaded: true });
     }
   },
 

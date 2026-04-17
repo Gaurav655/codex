@@ -5,6 +5,8 @@ import type { JwtUser } from "../middleware/auth.middleware";
 import { registerEditorSocket } from "./editor.socket";
 import { registerChatSocket } from "./chat.socket";
 
+import { registerVideoSocket } from "./video.socket";
+
 declare module "socket.io" {
   interface SocketData {
     user?: JwtUser;
@@ -37,6 +39,7 @@ export function initSockets(server: http.Server) {
   io.on("connection", (socket) => {
     registerEditorSocket(io, socket);
     registerChatSocket(io, socket);
+    registerVideoSocket(io, socket);
   });
 
   return io;

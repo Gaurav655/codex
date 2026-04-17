@@ -1,10 +1,12 @@
-import http from "http";
 import dotenv from "dotenv";
+dotenv.config();
+
+import http from "http";
 import { createApp } from "./app";
 import { connectDB } from "./config/db";
 import { initSockets } from "./sockets";
 
-dotenv.config();
+console.log("JWT_SECRET loaded:", !!process.env.JWT_SECRET);
 
 async function bootstrap() {
   const port = Number(process.env.PORT || 5000);

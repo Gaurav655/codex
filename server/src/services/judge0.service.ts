@@ -42,6 +42,19 @@ export async function runOnJudge0(params: {
   languageId: number;
   stdin?: string;
 }): Promise<Judge0Result> {
+  const isMock = process.env.MOCK_JUDGE0 === "true";
+  
+  if (isMock) {
+    return {
+      stdout: "Mock output for code execution.\n(MOCK_JUDGE0 is enabled)",
+      stderr: "",
+      compileOutput: "",
+      status: "Accepted",
+      time: "0.1",
+      memory: 1024,
+    };
+  }
+
   const baseUrl = process.env.JUDGE0_BASE_URL || "https://judge0-ce.p.rapidapi.com";
   const apiKey = process.env.JUDGE0_API_KEY || "";
   if (!apiKey) throw new Error("JUDGE0_API_KEY is missing");

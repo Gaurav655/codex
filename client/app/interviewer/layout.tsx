@@ -10,7 +10,7 @@ export default function InterviewerLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { isAuthenticated, loadFromStorage, logout } = useAuthStore();
+  const { isAuthenticated, user, isLoaded, loadFromStorage, logout } = useAuthStore();
   const router = useRouter();
 
   useEffect(() => {
@@ -18,13 +18,16 @@ export default function InterviewerLayout({
   }, [loadFromStorage]);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    const role = localStorage.getItem("codex_role");
+    if (typeof window === "undefined" || !isLoaded) return;
+    
+    // Check localStorage directly as well to avoid one-tick delay
+    const role = localStorage.getItem("codex_role") || user?.role;
+
     if (!isAuthenticated || role !== "interviewer") {
       router.replace("/login?role=interviewer");
       return;
     }
-  }, [isAuthenticated, router]);
+  }, [isAuthenticated, isLoaded, router, user]);
 
   const links = [
     { href: "/interviewer/dashboard", label: "Dashboard" },
@@ -36,6 +39,14 @@ export default function InterviewerLayout({
     logout();
     router.push("/login");
   };
+
+  if (!isLoaded) {
+    return (
+      <div className="flex min-h-screen bg-background items-center justify-center text-muted">
+        Loading...
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-screen bg-background">

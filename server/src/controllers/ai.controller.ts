@@ -4,6 +4,8 @@ import { envelopeError, envelopeOk } from "../utils/response";
 import {
   analyzeCodeWithGemini,
   generateMockQuestionWithGemini,
+  generateLiveInterviewStep,
+  generateLiveInterviewReview,
 } from "../services/gemini.service";
 import { MockSession } from "../models/MockSession";
 
@@ -25,6 +27,22 @@ const submitMockSchema = z.object({
   }),
   code: z.string().min(1),
   language: z.string().min(1),
+});
+
+const liveNextSchema = z.object({
+  role: z.string().min(1),
+  history: z.array(z.object({
+    role: z.enum(["user", "assistant"]),
+    content: z.string(),
+  })),
+});
+
+const liveFinalizeSchema = z.object({
+  role: z.string().min(1),
+  history: z.array(z.object({
+    role: z.enum(["user", "assistant"]),
+    content: z.string(),
+  })),
 });
 
 export async function analyze(req: Request, res: Response) {
@@ -79,6 +97,63 @@ export async function mockSubmit(req: Request, res: Response) {
     return envelopeOk(res, feedback);
   } catch (err) {
     const message = err instanceof Error ? err.message : "AI submit failed";
+    return envelopeError(res, message, 500);
+  }
+}
+
+export async function liveInterviewNext(req: Request, res: Response) {
+  const user = req.user;
+  const parsed = liveNextSchema.safeParse(req.body);
+  if (!parsed.success) return envelopeError(res, parsed.error.message, 400);
+
+  try {
+    let previousContext = "";
+    if (user) {
+      const prevSessions = await MockSession.find({ candidateId: user.id })
+        .sort({ createdAt: -1 })
+        .limit(3);
+      
+      if (prevSessions.length > 0) {
+        previousContext = prevSessions.map(s => {
+          const score = s.aiFeedback?.overallScore || "N/A";
+          const roleStr = s.role || "Coding";
+          return `Role: ${roleStr}, Score: ${score}, Feedback: ${s.aiFeedback?.approach?.substring(0, 100)}...`;
+        }).join(" | ");
+      }
+    }
+
+    const result = await generateLiveInterviewStep({
+      ...parsed.data,
+      previousContext,
+    });
+    return envelopeOk(res, result);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "AI generation failed";
+    return envelopeError(res, message, 500);
+  }
+}
+
+export async function liveInterviewFinalize(req: Request, res: Response) {
+  const user = req.user;
+  if (!user) return envelopeError(res, "Unauthorized", 401);
+
+  const parsed = liveFinalizeSchema.safeParse(req.body);
+  if (!parsed.success) return envelopeError(res, parsed.error.message, 400);
+
+  try {
+    const feedback = await generateLiveInterviewReview(parsed.data);
+
+    await MockSession.create({
+      candidateId: user.id,
+      type: "live",
+      role: parsed.data.role,
+      conversation: parsed.data.history,
+      aiFeedback: feedback,
+    });
+
+    return envelopeOk(res, feedback);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "AI review failed";
     return envelopeError(res, message, 500);
   }
 }

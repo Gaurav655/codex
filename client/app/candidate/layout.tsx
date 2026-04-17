@@ -10,7 +10,7 @@ export default function CandidateLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { isAuthenticated, user, loadFromStorage, logout } = useAuthStore();
+  const { isAuthenticated, user, isLoaded, loadFromStorage, logout } = useAuthStore();
   const router = useRouter();
 
   useEffect(() => {
@@ -18,13 +18,16 @@ export default function CandidateLayout({
   }, [loadFromStorage]);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    const role = localStorage.getItem("codex_role");
+    if (typeof window === "undefined" || !isLoaded) return;
+    
+    // Check localStorage directly as well to avoid one-tick delay
+    const role = localStorage.getItem("codex_role") || user?.role;
+    
     if (!isAuthenticated || role !== "candidate") {
       router.replace("/login?role=candidate");
       return;
     }
-  }, [isAuthenticated, router]);
+  }, [isAuthenticated, isLoaded, router, user]);
 
   const links = [
     { href: "/candidate/dashboard", label: "Dashboard" },
@@ -35,6 +38,14 @@ export default function CandidateLayout({
     logout();
     router.push("/login");
   };
+
+  if (!isLoaded) {
+    return (
+      <div className="flex min-h-screen bg-background items-center justify-center text-muted">
+        Loading...
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-screen bg-background">

@@ -72,11 +72,18 @@ export async function login(req: Request, res: Response) {
   if (!parsed.success) return envelopeError(res, parsed.error.message, 400);
 
   const { email, password } = parsed.data;
+  console.log(`Login attempt for: ${email}`);
   const user = await User.findOne({ email: email.toLowerCase() });
-  if (!user) return envelopeError(res, "Invalid credentials", 400);
+  if (!user) {
+    console.log("Login failed: User not found");
+    return envelopeError(res, "Invalid credentials", 400);
+  }
 
   const ok = await bcrypt.compare(password, user.password);
-  if (!ok) return envelopeError(res, "Invalid credentials", 400);
+  if (!ok) {
+    console.log("Login failed: Incorrect password");
+    return envelopeError(res, "Invalid credentials", 400);
+  }
 
   const token = signToken({
     id: user._id.toString(),
@@ -85,6 +92,7 @@ export async function login(req: Request, res: Response) {
     name: user.name,
   });
 
+  console.log("Login successful, token generated");
   return envelopeOk(res, {
     token,
     user: {

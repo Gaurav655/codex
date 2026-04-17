@@ -21,19 +21,27 @@ declare global {
 export function authMiddleware(req: Request, res: Response, next: NextFunction) {
   const header = req.header("Authorization");
   if (!header || !header.startsWith("Bearer ")) {
+    console.log("AuthMiddleware: Missing or invalid Authorization header");
     return envelopeError(res, "Unauthorized", 401);
   }
 
   const token = header.slice("Bearer ".length).trim();
-  if (!token) return envelopeError(res, "Unauthorized", 401);
+  if (!token) {
+    console.log("AuthMiddleware: Missing token in header");
+    return envelopeError(res, "Unauthorized", 401);
+  }
 
   try {
     const secret = process.env.JWT_SECRET || "";
-    if (!secret) return envelopeError(res, "Unauthorized", 401);
+    if (!secret) {
+      console.log("AuthMiddleware: JWT_SECRET is missing in environment");
+      return envelopeError(res, "Unauthorized", 401);
+    }
     const decoded = jwt.verify(token, secret) as JwtUser;
     req.user = decoded;
     return next();
-  } catch {
+  } catch (err: any) {
+    console.log("AuthMiddleware: JWT verification failed", err.message);
     return envelopeError(res, "Unauthorized", 401);
   }
 }

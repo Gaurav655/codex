@@ -14,6 +14,7 @@ import { CodeEditor } from "@/components/interview/CodeEditor";
 import { ChatPanel } from "@/components/interview/ChatPanel";
 import { OutputConsole } from "@/components/interview/OutputConsole";
 import { FeedbackModal } from "@/components/modals/FeedbackModal";
+import { VideoCall } from "@/components/interview/VideoCall";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { useAuthStore } from "@/store/authStore";
 import { useSocket } from "@/hooks/useSocket";
@@ -184,6 +185,7 @@ export default function InterviewRoomPage() {
               </button>
             </div>
           )}
+          <VideoCall roomId={roomId} socket={socket} />
         </div>
         <div className="lg:col-span-2 flex flex-col min-h-0">
           <ChatPanel

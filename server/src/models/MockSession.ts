@@ -9,6 +9,14 @@ const mockQuestionSchema = new mongoose.Schema(
   { _id: false },
 );
 
+const conversationMessageSchema = new mongoose.Schema(
+  {
+    role: { type: String, enum: ["user", "assistant", "system"], required: true },
+    content: { type: String, required: true },
+  },
+  { _id: false },
+);
+
 const aiFeedbackSchema = new mongoose.Schema(
   {
     approach: { type: String, default: "" },
@@ -28,10 +36,13 @@ const mockSessionSchema = new mongoose.Schema(
       ref: "User",
       required: true,
     },
-    question: { type: mockQuestionSchema, required: true },
+    type: { type: String, enum: ["coding", "live"], default: "coding" },
+    role: { type: String },
+    question: { type: mockQuestionSchema }, // Optional for live
     submittedCode: { type: String, default: "" },
     language: { type: String, default: "" },
-    aiFeedback: { type: aiFeedbackSchema, required: true },
+    conversation: { type: [conversationMessageSchema], default: [] },
+    aiFeedback: { type: aiFeedbackSchema }, // Optional for live until the end
     createdAt: { type: Date, default: Date.now },
   },
   { versionKey: false },
